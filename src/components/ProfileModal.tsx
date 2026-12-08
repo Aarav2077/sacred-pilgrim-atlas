@@ -313,7 +313,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition"
               >
-                <PlusCircle className="w-4 h-4" /> + Add Temple
+                <PlusCircle className="w-4 h-4" /> Add Temple
               </button>
             </div>
           ) : (

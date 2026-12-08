@@ -221,12 +221,12 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
   const [sources, setSources] = useState('');
   const [address, setAddress] = useState('');
   const [website, setWebsite] = useState('');
-  const [morningHours, setMorningHours] = useState('5:00 AM – 12:30 PM');
-  const [eveningHours, setEveningHours] = useState('4:00 PM – 9:00 PM');
-  const [dressCode, setDressCode] = useState('Modest traditional attire');
+  const [morningHours, setMorningHours] = useState('');
+  const [eveningHours, setEveningHours] = useState('');
+  const [dressCode, setDressCode] = useState('');
   const [nearestRail, setNearestRail] = useState('');
   const [nearestAirport, setNearestAirport] = useState('');
-  const [bestSeason, setBestSeason] = useState('October to March');
+  const [bestSeason, setBestSeason] = useState('');
   const [fetchingRegional, setFetchingRegional] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -262,6 +262,34 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
     setPhotoFile(null);
     setPhotoPreview('');
     setPhotoUrlInput('');
+  };
+
+  const resetForm = () => {
+    setName('');
+    setSanskritName('');
+    setDeity('');
+    setCategory('famous');
+    setStateName('');
+    setCity('');
+    setLat('');
+    setLng('');
+    clearPhoto();
+    setItihasa('');
+    setSources('');
+    setAddress('');
+    setWebsite('');
+    setMorningHours('5:00 AM – 12:30 PM');
+    setEveningHours('4:00 PM – 9:00 PM');
+    setDressCode('Modest traditional attire');
+    setNearestRail('');
+    setNearestAirport('');
+    setBestSeason('October to March');
+    setError(null);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
   };
 
   const handleFetchRegionalName = async () => {
@@ -348,7 +376,7 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
 
       if (insertError) throw new Error(insertError.message);
 
-      clearPhoto();
+      resetForm();
       onSubmitted();
       onClose();
     } catch (err: any) {
@@ -380,7 +408,7 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
               </p>
             )}
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
+          <button type="button" onClick={handleClose} className="text-slate-400 hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
