@@ -110,13 +110,22 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
 
     setFetchingRegional(true);
     setError(null);
+    setSanskritName('');
+
     try {
-      const { regionalName } = await fetchRegionalTempleName({
+      const parsedLat = parseFloat(lat);
+      const parsedLng = parseFloat(lng);
+      const { regionalName, languageLabel } = await fetchRegionalTempleName({
         templeName: name,
         city,
         stateOrUt: stateName,
+        latitude: Number.isNaN(parsedLat) ? undefined : parsedLat,
+        longitude: Number.isNaN(parsedLng) ? undefined : parsedLng,
       });
       setSanskritName(regionalName);
+      if (!regionalName) {
+        setError(`No ${languageLabel} name returned for this query.`);
+      }
     } catch (err: any) {
       setError(err.message || 'Could not fetch regional name from Google Maps.');
     } finally {

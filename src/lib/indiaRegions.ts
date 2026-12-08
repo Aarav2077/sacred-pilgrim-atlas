@@ -69,16 +69,39 @@ export async function fetchRegionalTempleName(params: {
   templeName: string;
   city?: string;
   stateOrUt: string;
+  latitude?: number;
+  longitude?: number;
 }): Promise<{ regionalName: string; languageLabel: string }> {
   const region = getRegionLanguage(params.stateOrUt);
 
   if (!GOOGLE_MAPS_KEY) {
-    throw new Error('Add VITE_GOOGLE_MAPS_API_KEY in .env.local to fetch names from Google Maps.');
+    throw new Error('Add VITE_GOOGLE_MAPS_API_KEY to fetch names from Google Maps.');
   }
 
   const queryText = [params.templeName.trim(), params.city?.trim(), region.name, 'India']
     .filter(Boolean)
     .join(', ');
+
+  const body: Record<string, unknown> = {
+    textQuery: queryText,
+    languageCode: region.languageCode,
+    regionCode: 'IN',
+    maxResultCount: 1,
+  };
+
+  if (
+    typeof params.latitude === 'number' &&
+    typeof params.longitude === 'number' &&
+    !Number.isNaN(params.latitude) &&
+    !Number.isNaN(params.longitude)
+  ) {
+    body.locationBias = {
+      circle: {
+        center: { latitude: params.latitude, longitude: params.longitude },
+        radius: 25000,
+      },
+    };
+  }
 
   const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
     method: 'POST',
@@ -87,12 +110,7 @@ export async function fetchRegionalTempleName(params: {
       'X-Goog-Api-Key': GOOGLE_MAPS_KEY,
       'X-Goog-FieldMask': 'places.displayName',
     },
-    body: JSON.stringify({
-      textQuery: queryText,
-      languageCode: region.languageCode,
-      regionCode: 'IN',
-      maxResultCount: 1,
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {

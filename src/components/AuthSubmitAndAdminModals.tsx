@@ -237,7 +237,9 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
   const regionInfo = getRegionLanguage(stateName || 'India');
   const hasCustomState =
     Boolean(stateName.trim()) &&
-    !INDIA_STATES_AND_UTS.some((item) => item.name.toLowerCase() === stateName.trim().toLowerCase());
+    !INDIA_STATES_AND_UTS.some(
+      (item) => item.name.toLowerCase() === stateName.trim().toLowerCase()
+    );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
@@ -261,13 +263,22 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
 
     setFetchingRegional(true);
     setError(null);
+    setSanskritName('');
+
     try {
-      const { regionalName } = await fetchRegionalTempleName({
+      const parsedLat = parseFloat(lat);
+      const parsedLng = parseFloat(lng);
+      const { regionalName, languageLabel } = await fetchRegionalTempleName({
         templeName: name,
         city,
         stateOrUt: stateName,
+        latitude: Number.isNaN(parsedLat) ? undefined : parsedLat,
+        longitude: Number.isNaN(parsedLng) ? undefined : parsedLng,
       });
       setSanskritName(regionalName);
+      if (!regionalName) {
+        setError(`No ${languageLabel} name returned for this query.`);
+      }
     } catch (err: any) {
       setError(err.message || 'Could not fetch regional name from Google Maps.');
     } finally {
