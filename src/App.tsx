@@ -343,9 +343,11 @@ export function App() {
           temple={editingTemple}
           profile={profile}
           onClose={() => setEditingTemple(null)}
-          onSaved={async (updated) => {
-            setSelectedTemple(updated);
-            await loadTemples();
+          onSaved={(updated) => {
+            void (async () => {
+              setSelectedTemple(updated);
+              await loadTemples();
+            })();
           }}
         />
       )}

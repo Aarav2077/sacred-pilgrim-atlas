@@ -84,7 +84,9 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
   const regionInfo = getRegionLanguage(stateName || 'India');
   const hasCustomState =
     Boolean(stateName.trim()) &&
-    !INDIA_STATES_AND_UTS.some((item) => item.name.toLowerCase() === stateName.trim().toLowerCase());
+    !INDIA_STATES_AND_UTS.some(
+      (item) => item.name.toLowerCase() === stateName.trim().toLowerCase()
+    );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
@@ -177,7 +179,6 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
         if (updateError) throw new Error(updateError.message);
         onSaved({ ...temple, ...data });
       } else {
-        // Seed temple override: insert/upsert into DB using the exact same slug
         const { data, error: upsertError } = await neon
           .from('temples')
           .upsert(

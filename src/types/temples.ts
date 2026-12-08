@@ -26,7 +26,7 @@ export interface Temple {
   id: string;
   slug: string;
   name: string;
-  sanskrit_name?: string;
+  sanskrit_name?: string | null;
   deity: string;
   categories: TempleCategory[];
   state: string;
