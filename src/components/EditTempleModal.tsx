@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { neon } from '../lib/neon';
 import { uploadTemplePhoto, isImageUploadConfigured } from '../lib/imageUpload';
+import {
+  INDIA_STATES_AND_UTS,
+  fetchRegionalTempleName,
+  getRegionLanguage,
+  isGooglePlacesConfigured,
+} from '../lib/indiaRegions';
 import type { Temple, TempleCategory, UserProfile } from '../types/temples';
-import { X, ImagePlus, Trash2, Save } from 'lucide-react';
+import { X, ImagePlus, Trash2, Save, Languages } from 'lucide-react';
 
 interface EditTempleModalProps {
   isOpen: boolean;
@@ -23,6 +29,7 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
   onSaved,
 }) => {
   const [name, setName] = useState('');
+  const [sanskritName, setSanskritName] = useState('');
   const [deity, setDeity] = useState('');
   const [category, setCategory] = useState<TempleCategory>('famous');
   const [stateName, setStateName] = useState('');
@@ -42,12 +49,14 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
   const [nearestRail, setNearestRail] = useState('');
   const [nearestAirport, setNearestAirport] = useState('');
   const [bestSeason, setBestSeason] = useState('');
+  const [fetchingRegional, setFetchingRegional] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!temple) return;
     setName(temple.name || '');
+    setSanskritName(temple.sanskrit_name || '');
     setDeity(temple.deity || '');
     setCategory(temple.categories?.[0] || 'famous');
     setStateName(temple.state || '');
@@ -72,6 +81,11 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
 
   if (!isOpen || !temple || profile.role !== 'admin') return null;
 
+  const regionInfo = getRegionLanguage(stateName || 'India');
+  const hasCustomState =
+    Boolean(stateName.trim()) &&
+    !INDIA_STATES_AND_UTS.some((item) => item.name.toLowerCase() === stateName.trim().toLowerCase());
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
@@ -84,6 +98,28 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
     setPhotoFile(null);
     setPhotoPreview('');
     setPhotoUrlInput('');
+  };
+
+  const handleFetchRegionalName = async () => {
+    if (!name.trim() || !stateName.trim()) {
+      setError('Please enter the Temple Name and select a State/(U.T.) first.');
+      return;
+    }
+
+    setFetchingRegional(true);
+    setError(null);
+    try {
+      const { regionalName } = await fetchRegionalTempleName({
+        templeName: name,
+        city,
+        stateOrUt: stateName,
+      });
+      setSanskritName(regionalName);
+    } catch (err: any) {
+      setError(err.message || 'Could not fetch regional name from Google Maps.');
+    } finally {
+      setFetchingRegional(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -101,6 +137,7 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
 
       const payload = {
         name: name.trim(),
+        sanskrit_name: sanskritName.trim() || null,
         deity: deity.trim(),
         categories: [category],
         state: stateName.trim(),
@@ -237,14 +274,48 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">State *</label>
-              <input
+              <label className="block text-xs text-slate-400 mb-1">State/(U.T.) *</label>
+              <select
                 required
                 value={stateName}
                 onChange={(e) => setStateName(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700"
-              />
+              >
+                <option value="">Select State or U.T.</option>
+                {hasCustomState && <option value={stateName}>{stateName}</option>}
+                {INDIA_STATES_AND_UTS.map((item) => (
+                  <option key={item.name} value={item.name}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs text-slate-400">
+                Regional / Sanskrit Name{' '}
+                {stateName ? `(${regionInfo.languageLabel})` : '(Optional)'}
+              </label>
+              {isGooglePlacesConfigured && (
+                <button
+                  type="button"
+                  disabled={fetchingRegional}
+                  onClick={handleFetchRegionalName}
+                  className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition disabled:opacity-50"
+                >
+                  <Languages className="w-3.5 h-3.5" />
+                  {fetchingRegional ? 'Fetching...' : 'Fetch from Google Maps'}
+                </button>
+              )}
+            </div>
+            <input
+              value={sanskritName}
+              onChange={(e) => setSanskritName(e.target.value)}
+              placeholder="Regional script name or type manually"
+              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700"
+            />
           </div>
 
           {/* Photo Editor */}
