@@ -216,6 +216,7 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isAdmin = profile.role === 'admin';
   const contributorFullName =
     `${profile.first_name} ${profile.last_name}`.trim() || profile.username || 'Pilgrim';
 
@@ -278,7 +279,8 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
           nearest_airport: nearestAirport,
           best_season: bestSeason,
         },
-        status: 'pending',
+        status: isAdmin ? 'approved' : 'pending',
+        approved_at: isAdmin ? new Date().toISOString() : null,
         submitted_by: profile.id,
       });
 
@@ -302,9 +304,9 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="text-lg font-bold text-amber-300">Contribute a Sacred Shrine</h3>
-            {profile.role === 'admin' ? (
+            {isAdmin ? (
               <p className="text-xs text-slate-400">
-                Once approved, it will go live as part of the{' '}
+                Admin entries publish directly to the live map as part of the{' '}
                 <span className="text-emerald-400 font-semibold">Verified Core Archive</span>.
               </p>
             ) : (
@@ -581,7 +583,13 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
             disabled={submitting}
             className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition disabled:opacity-50"
           >
-            {submitting ? 'Uploading & Submitting...' : 'Submit Temple for Review'}
+            {submitting
+              ? isAdmin
+                ? 'Uploading & Publishing...'
+                : 'Uploading & Submitting...'
+              : isAdmin
+              ? 'Publish Temple Directly'
+              : 'Submit Temple for Review'}
           </button>
         </form>
       </div>
