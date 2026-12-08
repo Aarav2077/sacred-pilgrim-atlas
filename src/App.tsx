@@ -417,6 +417,7 @@ export function App() {
               await loadTemples();
             })();
           }}
+          canDelete={profile?.role === 'admin'}
           onDelete={handleDeleteTemple}
         />
       )}
