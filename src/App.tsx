@@ -29,6 +29,28 @@ const FILTER_OPTIONS: { id: TempleCategory | 'all'; label: string }[] = [
   { id: 'famous', label: 'Famous Temples' },
 ];
 
+const HIDDEN_SEED_SLUGS_KEY = 'sacred_pilgrim_atlas_hidden_seed_slugs';
+
+const getHiddenSeedSlugs = (): Set<string> => {
+  try {
+    const raw = localStorage.getItem(HIDDEN_SEED_SLUGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set<string>();
+  }
+};
+
+const addHiddenSeedSlug = (slug: string) => {
+  try {
+    const slugs = getHiddenSeedSlugs();
+    slugs.add(slug);
+    localStorage.setItem(HIDDEN_SEED_SLUGS_KEY, JSON.stringify([...slugs]));
+  } catch {
+    // Ignore storage quota/access errors
+  }
+};
+
 export function App() {
   const [dbTemples, setDbTemples] = useState<Temple[]>([]);
   const [pendingTemples, setPendingTemples] = useState<Temple[]>([]);
@@ -36,6 +58,7 @@ export function App() {
   const [editingTemple, setEditingTemple] = useState<Temple | null>(null);
   const [activeFilter, setActiveFilter] = useState<TempleCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [hiddenSeedSlugs, setHiddenSeedSlugs] = useState<Set<string>>(() => getHiddenSeedSlugs());
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [userEmail, setUserEmail] = useState('');
@@ -157,8 +180,11 @@ export function App() {
 
   const allApprovedTemples = useMemo(() => {
     const dbSlugs = new Set(dbTemples.map((t) => t.slug));
-    return [...SEED_TEMPLES.filter((s) => !dbSlugs.has(s.slug)), ...dbTemples];
-  }, [dbTemples]);
+    const visibleSeeds = SEED_TEMPLES.filter(
+      (s) => !dbSlugs.has(s.slug) && !hiddenSeedSlugs.has(s.slug)
+    );
+    return [...visibleSeeds, ...dbTemples];
+  }, [dbTemples, hiddenSeedSlugs]);
 
   const filteredTemples = useMemo(() => {
     return allApprovedTemples.filter((t) => {
@@ -182,6 +208,32 @@ export function App() {
         approved_at: decision === 'approved' ? new Date().toISOString() : null,
       })
       .eq('id', templeId);
+
+    await loadTemples();
+  };
+
+  const handleDeleteTemple = async (temple: Temple) => {
+    if (profile?.role !== 'admin') return;
+
+    const matchingDbRow = dbTemples.find((t) => t.id === temple.id || t.slug === temple.slug);
+    if (matchingDbRow) {
+      const { error } = await neon.from('temples').delete().eq('id', matchingDbRow.id);
+      if (error) {
+        throw new Error(error.message || 'Failed to delete temple from database.');
+      }
+    }
+
+    if (temple.slug) {
+      addHiddenSeedSlug(temple.slug);
+      setHiddenSeedSlugs(getHiddenSeedSlugs());
+    }
+
+    if (selectedTemple?.id === temple.id || selectedTemple?.slug === temple.slug) {
+      setSelectedTemple(null);
+    }
+    if (editingTemple?.id === temple.id || editingTemple?.slug === temple.slug) {
+      setEditingTemple(null);
+    }
 
     await loadTemples();
   };
@@ -311,6 +363,8 @@ export function App() {
         onClose={() => setSelectedTemple(null)}
         canEdit={profile?.role === 'admin'}
         onEdit={(templeToEdit) => setEditingTemple(templeToEdit)}
+        canDelete={profile?.role === 'admin'}
+        onDelete={handleDeleteTemple}
       />
 
       <AuthModal
@@ -334,14 +388,20 @@ export function App() {
       {profile && (
         <SubmitTempleModal
           isOpen={submitModalOpen}
-          onClose={() => setSubmitModalOpen(false)}
+          onClose={() => {
+            setPickedCoords(null);
+            setSubmitModalOpen(false);
+          }}
           profile={profile}
           pickedCoords={pickedCoords}
           onRequestMapPick={() => {
             setSubmitModalOpen(false);
             setPickMode(true);
           }}
-          onSubmitted={loadTemples}
+          onSubmitted={() => {
+            setPickedCoords(null);
+            loadTemples();
+          }}
         />
       )}
 
@@ -357,6 +417,7 @@ export function App() {
               await loadTemples();
             })();
           }}
+          onDelete={handleDeleteTemple}
         />
       )}
 

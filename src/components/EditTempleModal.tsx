@@ -16,6 +16,8 @@ interface EditTempleModalProps {
   profile: UserProfile;
   onClose: () => void;
   onSaved: (updated: Temple) => void;
+  canDelete?: boolean;
+  onDelete?: (temple: Temple) => Promise<void>;
 }
 
 const UUID_REGEX =
@@ -27,6 +29,8 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
   profile,
   onClose,
   onSaved,
+  canDelete = false,
+  onDelete,
 }) => {
   const [name, setName] = useState('');
   const [sanskritName, setSanskritName] = useState('');
@@ -51,6 +55,8 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
   const [bestSeason, setBestSeason] = useState('');
   const [fetchingRegional, setFetchingRegional] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,6 +82,8 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
     setNearestRail(temple.pilgrim_info?.nearest_rail || '');
     setNearestAirport(temple.pilgrim_info?.nearest_airport || '');
     setBestSeason(temple.pilgrim_info?.best_season || 'October to March');
+    setConfirmDelete(false);
+    setDeleting(false);
     setError(null);
   }, [temple]);
 
@@ -130,6 +138,27 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
       setError(err.message || 'Could not fetch regional name from Google Maps.');
     } finally {
       setFetchingRegional(false);
+    }
+  };
+
+  const handleDeleteClick = async () => {
+    if (!onDelete) return;
+
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      setError(null);
+      return;
+    }
+
+    setDeleting(true);
+    setError(null);
+    try {
+      await onDelete(temple);
+      setConfirmDelete(false);
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to delete temple.');
+      setDeleting(false);
     }
   };
 
@@ -232,7 +261,7 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
               Changes update the live map immediately across all users.
             </p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -508,14 +537,44 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
 
           {error && <p className="text-xs text-rose-400 bg-rose-500/10 p-2.5 rounded-lg">{error}</p>}
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            {saving ? 'Saving Changes...' : 'Save Shrine Changes'}
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+            <button
+              type="submit"
+              disabled={saving || deleting}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold inline-flex items-center justify-center gap-2 transition disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Saving Changes...' : 'Save Shrine Changes'}
+            </button>
+
+            {canDelete && onDelete && (
+              <div className="flex items-center gap-2">
+                {confirmDelete && (
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmDelete(false)}
+                    className="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={saving || deleting}
+                  onClick={handleDeleteClick}
+                  className={`py-2.5 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 ${
+                    confirmDelete
+                      ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                      : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30'
+                  }`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {deleting ? 'Deleting...' : confirmDelete ? 'Confirm Delete' : 'Delete Shrine'}
+                </button>
+              </div>
+            )}
+          </div>
         </form>
       </div>
     </div>
