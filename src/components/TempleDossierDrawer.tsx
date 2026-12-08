@@ -12,11 +12,14 @@ import {
   UserCheck,
   ShieldCheck,
   Sparkles,
+  Pencil,
 } from 'lucide-react';
 
 interface TempleDossierDrawerProps {
   temple: Temple | null;
   onClose: () => void;
+  canEdit?: boolean;
+  onEdit?: (temple: Temple) => void;
 }
 
 const CATEGORY_LABELS: Record<TempleCategory, { label: string; style: string }> = {
@@ -27,7 +30,12 @@ const CATEGORY_LABELS: Record<TempleCategory, { label: string; style: string }> 
   famous: { label: 'Sacred Shrine', style: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
 };
 
-export const TempleDossierDrawer: React.FC<TempleDossierDrawerProps> = ({ temple, onClose }) => {
+export const TempleDossierDrawer: React.FC<TempleDossierDrawerProps> = ({
+  temple,
+  onClose,
+  canEdit = false,
+  onEdit,
+}) => {
   const [activeTab, setActiveTab] = useState<'itihasa' | 'timings' | 'pilgrim'>('itihasa');
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -46,25 +54,36 @@ export const TempleDossierDrawer: React.FC<TempleDossierDrawerProps> = ({ temple
   };
 
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${temple.latitude},${temple.longitude}`;
+  const hasBannerImage = Boolean(temple.image_url && !imgFailed);
 
   return (
     <aside className="fixed top-0 right-0 z-[600] h-full w-full max-w-lg bg-slate-950/95 backdrop-blur-xl border-l border-amber-500/20 text-slate-100 shadow-2xl flex flex-col">
-      {temple.image_url && !imgFailed && (
+      {hasBannerImage && (
         <div className="relative h-48 w-full shrink-0 bg-slate-900 overflow-hidden border-b border-slate-800">
           <img
-            src={temple.image_url}
+            src={temple.image_url!}
             alt={temple.name}
             onError={() => setImgFailed(true)}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
-          <button
-            onClick={onClose}
-            className="absolute top-3 right-3 p-2 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-200 border border-slate-700/70 transition"
-            aria-label="Close temple dossier"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="absolute top-3 right-3 flex items-center gap-2">
+            {canEdit && onEdit && (
+              <button
+                onClick={() => onEdit(temple)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-amber-400/50 text-amber-200 text-xs font-semibold transition"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Edit Entry
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-200 border border-slate-700/70 transition"
+              aria-label="Close temple dossier"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -89,14 +108,24 @@ export const TempleDossierDrawer: React.FC<TempleDossierDrawerProps> = ({ temple
           </p>
         </div>
 
-        {(!temple.image_url || imgFailed) && (
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition"
-            aria-label="Close temple dossier"
-          >
-            <X className="w-5 h-5" />
-          </button>
+        {!hasBannerImage && (
+          <div className="flex items-center gap-2 shrink-0">
+            {canEdit && onEdit && (
+              <button
+                onClick={() => onEdit(temple)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-semibold transition"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Edit Entry
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              aria-label="Close temple dossier"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         )}
       </div>
 

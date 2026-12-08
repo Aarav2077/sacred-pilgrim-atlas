@@ -9,6 +9,7 @@ import {
   SubmitTempleModal,
   AdminQueueModal,
 } from './components/AuthSubmitAndAdminModals';
+import { EditTempleModal } from './components/EditTempleModal';
 import { ProfileModal } from './components/ProfileModal';
 import {
   Search,
@@ -32,6 +33,7 @@ export function App() {
   const [dbTemples, setDbTemples] = useState<Temple[]>([]);
   const [pendingTemples, setPendingTemples] = useState<Temple[]>([]);
   const [selectedTemple, setSelectedTemple] = useState<Temple | null>(null);
+  const [editingTemple, setEditingTemple] = useState<Temple | null>(null);
   const [activeFilter, setActiveFilter] = useState<TempleCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -296,7 +298,12 @@ export function App() {
         />
       </main>
 
-      <TempleDossierDrawer temple={selectedTemple} onClose={() => setSelectedTemple(null)} />
+      <TempleDossierDrawer
+        temple={selectedTemple}
+        onClose={() => setSelectedTemple(null)}
+        canEdit={profile?.role === 'admin'}
+        onEdit={(templeToEdit) => setEditingTemple(templeToEdit)}
+      />
 
       <AuthModal
         isOpen={authModalOpen}
@@ -327,6 +334,19 @@ export function App() {
             setPickMode(true);
           }}
           onSubmitted={loadTemples}
+        />
+      )}
+
+      {profile?.role === 'admin' && (
+        <EditTempleModal
+          isOpen={Boolean(editingTemple)}
+          temple={editingTemple}
+          profile={profile}
+          onClose={() => setEditingTemple(null)}
+          onSaved={async (updated) => {
+            setSelectedTemple(updated);
+            await loadTemples();
+          }}
         />
       )}
 
