@@ -16,6 +16,7 @@ const PIN_HEX: Record<TempleCategory, string> = {
   chota_char_dham: '#eab308',
   jyotirlinga: '#e11d48',
   shakti_peetha: '#9333ea',
+  sapta_puri: '#06b6d4',
   famous: '#059669',
 };
 
@@ -24,6 +25,7 @@ function getPrimaryCategory(categories: TempleCategory[]): TempleCategory {
   if (categories.includes('jyotirlinga')) return 'jyotirlinga';
   if (categories.includes('shakti_peetha')) return 'shakti_peetha';
   if (categories.includes('chota_char_dham')) return 'chota_char_dham';
+  if (categories.includes('sapta_puri')) return 'sapta_puri';
   return 'famous';
 }
 

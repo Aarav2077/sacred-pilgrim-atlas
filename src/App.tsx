@@ -21,11 +21,12 @@ import {
 } from 'lucide-react';
 
 const FILTER_OPTIONS: { id: TempleCategory | 'all'; label: string }[] = [
-  { id: 'all', label: 'All Shrines' },
+  { id: 'all', label: 'All Temples' },
   { id: 'char_dham', label: 'Char Dham' },
   { id: 'chota_char_dham', label: 'Chota Char Dham' },
   { id: 'jyotirlinga', label: 'Jyotirlingas' },
   { id: 'shakti_peetha', label: 'Shakti Peethas' },
+  { id: 'sapta_puri', label: 'Sapta Puri' },
   { id: 'famous', label: 'Famous Temples' },
 ];
 
@@ -339,7 +340,7 @@ export function App() {
           </button>
         ))}
         <span className="ml-auto text-xs text-slate-400 shrink-0">
-          Showing {filteredTemples.length} shrines
+          Showing {filteredTemples.length} temples
         </span>
       </div>
 

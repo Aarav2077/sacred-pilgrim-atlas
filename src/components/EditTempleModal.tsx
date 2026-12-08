@@ -10,6 +10,15 @@ import {
 import type { Temple, TempleCategory, UserProfile } from '../types/temples';
 import { X, ImagePlus, Trash2, Save, Languages } from 'lucide-react';
 
+const CATEGORY_OPTIONS: { id: TempleCategory; label: string }[] = [
+  { id: 'char_dham', label: 'Char Dham' },
+  { id: 'chota_char_dham', label: 'Chota Char Dham' },
+  { id: 'jyotirlinga', label: 'Jyotirlinga' },
+  { id: 'shakti_peetha', label: 'Shakti Peetha' },
+  { id: 'sapta_puri', label: 'Sapta Puri' },
+  { id: 'famous', label: 'Famous Temple' },
+];
+
 interface EditTempleModalProps {
   isOpen: boolean;
   temple: Temple | null;
@@ -35,7 +44,7 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
   const [name, setName] = useState('');
   const [sanskritName, setSanskritName] = useState('');
   const [deity, setDeity] = useState('');
-  const [category, setCategory] = useState<TempleCategory>('famous');
+  const [categories, setCategories] = useState<TempleCategory[]>(['famous']);
   const [stateName, setStateName] = useState('');
   const [city, setCity] = useState('');
   const [lat, setLat] = useState('');
@@ -64,7 +73,7 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
     setName(temple.name || '');
     setSanskritName(temple.sanskrit_name || '');
     setDeity(temple.deity || '');
-    setCategory(temple.categories?.[0] || 'famous');
+    setCategories(temple.categories?.length ? temple.categories : ['famous']);
     setStateName(temple.state || '');
     setCity(temple.city || '');
     setLat(String(temple.latitude ?? ''));
@@ -95,6 +104,15 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
     !INDIA_STATES_AND_UTS.some(
       (item) => item.name.toLowerCase() === stateName.trim().toLowerCase()
     );
+
+  const toggleCategory = (cat: TempleCategory) => {
+    setCategories((prev) => {
+      if (prev.includes(cat)) {
+        return prev.length > 1 ? prev.filter((c) => c !== cat) : prev;
+      }
+      return [...prev, cat];
+    });
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
@@ -179,7 +197,7 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
         name: name.trim(),
         sanskrit_name: sanskritName.trim() || null,
         deity: deity.trim(),
-        categories: [category],
+        categories,
         state: stateName.trim(),
         city: city.trim(),
         latitude: parseFloat(lat),
@@ -288,21 +306,33 @@ export const EditTempleModal: React.FC<EditTempleModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Circuit Category *</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as TempleCategory)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700"
-              >
-                <option value="char_dham">Char Dham</option>
-                <option value="chota_char_dham">Chota Char Dham</option>
-                <option value="jyotirlinga">Jyotirlinga</option>
-                <option value="shakti_peetha">Shakti Peetha</option>
-                <option value="famous">Famous Temple</option>
-              </select>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1.5">
+              Circuit Categories * <span className="text-slate-500">(Select all that apply)</span>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORY_OPTIONS.map((opt) => {
+                const selected = categories.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => toggleCategory(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                      selected
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500'
+                    }`}
+                  >
+                    {selected ? '✓ ' : '+ '}
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-slate-400 mb-1">City / Town *</label>
               <input

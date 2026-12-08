@@ -3,6 +3,7 @@ export type TempleCategory =
   | 'chota_char_dham'
   | 'jyotirlinga'
   | 'shakti_peetha'
+  | 'sapta_puri'
   | 'famous';
 
 export type ModerationStatus = 'pending' | 'approved' | 'rejected';

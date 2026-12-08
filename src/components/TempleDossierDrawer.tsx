@@ -30,6 +30,7 @@ const CATEGORY_LABELS: Record<TempleCategory, { label: string; style: string }> 
   chota_char_dham: { label: 'Chota Char Dham', style: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40' },
   jyotirlinga: { label: 'Jyotirlinga', style: 'bg-rose-500/20 text-rose-300 border-rose-500/40' },
   shakti_peetha: { label: 'Shakti Peetha', style: 'bg-purple-500/20 text-purple-300 border-purple-500/40' },
+  sapta_puri: { label: 'Sapta Puri', style: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' },
   famous: { label: 'Sacred Shrine', style: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
 };
 
