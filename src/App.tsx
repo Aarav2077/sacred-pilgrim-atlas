@@ -90,10 +90,18 @@ export function App() {
   const loadTemples = async () => {
     if (!isNeonConfigured) return;
 
-    const { data: approvedData } = await neon
+    let { data: approvedData, error: approvedError } = await neon
       .from('temples')
       .select('*, profiles:submitted_by(first_name, last_name, username, role)')
       .eq('status', 'approved');
+
+    if (approvedError) {
+      const fallbackRes = await neon
+        .from('temples')
+        .select('*')
+        .eq('status', 'approved');
+      approvedData = fallbackRes.data;
+    }
 
     if (approvedData) {
       const mapped: Temple[] = approvedData.map((row: any) => {

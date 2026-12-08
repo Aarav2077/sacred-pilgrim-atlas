@@ -17,6 +17,15 @@ import {
   ImagePlus,
   Trash2,
   Languages,
+  Eye,
+  ChevronLeft,
+  Clock,
+  Train,
+  Plane,
+  BookOpen,
+  ExternalLink,
+  Calendar,
+  Sparkles,
 } from 'lucide-react';
 
 interface AuthModalProps {
@@ -684,6 +693,14 @@ export const SubmitTempleModal: React.FC<SubmitTempleModalProps> = ({
   );
 };
 
+const CATEGORY_BADGES: Record<TempleCategory, string> = {
+  char_dham: 'Char Dham',
+  chota_char_dham: 'Chota Char Dham',
+  jyotirlinga: 'Jyotirlinga',
+  shakti_peetha: 'Shakti Peetha',
+  famous: 'Famous Temple',
+};
+
 interface AdminQueueModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -698,26 +715,52 @@ export const AdminQueueModal: React.FC<AdminQueueModalProps> = ({
   onModerate,
 }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [inspectingTemple, setInspectingTemple] = useState<Temple | null>(null);
 
   if (!isOpen) return null;
+
+  const activeInspection = inspectingTemple
+    ? pendingTemples.find((t) => t.id === inspectingTemple.id) || null
+    : null;
 
   const handleAction = async (id: string, decision: 'approved' | 'rejected') => {
     setBusyId(id);
     await onModerate(id, decision);
     setBusyId(null);
+    if (activeInspection?.id === id) {
+      setInspectingTemple(null);
+    }
   };
 
   return (
     <div className="fixed inset-0 z-[700] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-y-auto p-6 text-slate-100 shadow-2xl">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[88vh] overflow-y-auto p-6 text-slate-100 shadow-2xl">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-amber-400" />
+            {activeInspection ? (
+              <button
+                type="button"
+                onClick={() => setInspectingTemple(null)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold transition mr-1"
+              >
+                <ChevronLeft className="w-4 h-4" /> Back to Queue
+              </button>
+            ) : (
+              <ShieldAlert className="w-5 h-5 text-amber-400" />
+            )}
             <h3 className="text-lg font-bold text-amber-300">
-              Admin Moderation Queue ({pendingTemples.length} Pending)
+              {activeInspection
+                ? 'Inspecting Shrine Submission'
+                : `Admin Moderation Queue (${pendingTemples.length} Pending)`}
             </h3>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
+          <button
+            onClick={() => {
+              setInspectingTemple(null);
+              onClose();
+            }}
+            className="text-slate-400 hover:text-white"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -726,71 +769,240 @@ export const AdminQueueModal: React.FC<AdminQueueModalProps> = ({
           <p className="text-sm text-slate-400 py-8 text-center">
             No pending community submissions right now.
           </p>
+        ) : activeInspection ? (
+          <div className="space-y-4 text-sm">
+            {activeInspection.image_url && (
+              <div className="h-56 w-full rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                <img
+                  src={activeInspection.image_url}
+                  alt={activeInspection.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap gap-1.5 mb-1.5">
+                  {activeInspection.categories.map((cat) => (
+                    <span
+                      key={cat}
+                      className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                    >
+                      {CATEGORY_BADGES[cat] || cat}
+                    </span>
+                  ))}
+                </div>
+                <h4 className="text-xl font-bold text-amber-200">{activeInspection.name}</h4>
+                {activeInspection.sanskrit_name && (
+                  <p className="text-sm text-amber-400 font-medium mt-0.5">
+                    {activeInspection.sanskrit_name}
+                  </p>
+                )}
+                <p className="text-xs text-slate-300 mt-1">
+                  <strong>Deity:</strong> {activeInspection.deity} • <strong>Location:</strong>{' '}
+                  {activeInspection.city}, {activeInspection.state}
+                </p>
+                <p className="text-xs text-amber-400 mt-1">
+                  Submitted by{' '}
+                  {activeInspection.contributor_name ||
+                    (activeInspection.contributor_username
+                      ? `@${activeInspection.contributor_username}`
+                      : 'Contributor')}
+                </p>
+              </div>
+
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${activeInspection.latitude},${activeInspection.longitude}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-200 font-medium"
+              >
+                <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                Verify Pin ({activeInspection.latitude.toFixed(4)},{' '}
+                {activeInspection.longitude.toFixed(4)})
+              </a>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <div>
+                <h5 className="text-xs uppercase tracking-wider text-amber-400 font-semibold flex items-center gap-1.5 mb-1">
+                  <Sparkles className="w-3.5 h-3.5" /> Itihāsa & Puranic Lore
+                </h5>
+                <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                  {activeInspection.itihasa_summary}
+                </p>
+              </div>
+
+              {activeInspection.scriptural_sources?.length > 0 && (
+                <div>
+                  <h5 className="text-xs uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5 mb-1.5">
+                    <BookOpen className="w-3.5 h-3.5" /> Scriptural References
+                  </h5>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeInspection.scriptural_sources.map((src) => (
+                      <span
+                        key={src}
+                        className="px-2.5 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-xs text-amber-200"
+                      >
+                        {src}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <h5 className="uppercase tracking-wider text-amber-400 font-semibold flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" /> Darshan Timings
+                </h5>
+                <p className="text-slate-300">
+                  <strong>Morning:</strong> {activeInspection.timings?.morning || '—'}
+                </p>
+                <p className="text-slate-300">
+                  <strong>Evening:</strong> {activeInspection.timings?.evening || '—'}
+                </p>
+                {activeInspection.timings?.seasonal_note && (
+                  <p className="text-amber-300/90 bg-amber-500/10 p-2 rounded-lg">
+                    {activeInspection.timings.seasonal_note}
+                  </p>
+                )}
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <h5 className="uppercase tracking-wider text-amber-400 font-semibold flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5" /> Address & Official Portal
+                </h5>
+                <p className="text-slate-300">{activeInspection.address}</p>
+                {activeInspection.official_website ? (
+                  <a
+                    href={activeInspection.official_website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-amber-300 underline font-medium"
+                  >
+                    {activeInspection.official_website} <ExternalLink className="w-3 h-3" />
+                  </a>
+                ) : (
+                  <p className="text-slate-500">No official website provided</p>
+                )}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="flex items-start gap-2">
+                <Train className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-400 block">Nearest Railway Station</span>
+                  <span className="text-slate-200 font-medium">
+                    {activeInspection.pilgrim_info?.nearest_rail || '—'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <Plane className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-400 block">Nearest Airport</span>
+                  <span className="text-slate-200 font-medium">
+                    {activeInspection.pilgrim_info?.nearest_airport || '—'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <Calendar className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-400 block">Best Season to Visit</span>
+                  <span className="text-slate-200 font-medium">
+                    {activeInspection.pilgrim_info?.best_season || '—'}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Dress Code & Sanctum Rules</span>
+                <span className="text-slate-200">
+                  {activeInspection.pilgrim_info?.dress_code || '—'}
+                </span>
+              </div>
+              {activeInspection.pilgrim_info?.special_notes && (
+                <div className="sm:col-span-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200">
+                  <strong>Special Notes:</strong> {activeInspection.pilgrim_info.special_notes}
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setInspectingTemple(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+              >
+                Back to List
+              </button>
+              <button
+                disabled={busyId === activeInspection.id}
+                onClick={() => handleAction(activeInspection.id, 'rejected')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-white text-xs font-semibold disabled:opacity-50"
+              >
+                <XCircle className="w-4 h-4" /> Reject Submission
+              </button>
+              <button
+                disabled={busyId === activeInspection.id}
+                onClick={() => handleAction(activeInspection.id, 'approved')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-50"
+              >
+                <CheckCircle2 className="w-4 h-4" /> Approve & Publish
+              </button>
+            </div>
+          </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {pendingTemples.map((t) => (
               <div
                 key={t.id}
-                className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5 text-sm"
+                className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-bold text-amber-200 text-base">{t.name}</h4>
-                    <p className="text-xs text-slate-400">
-                      {t.city}, {t.state} • Deity: {t.deity} • Coords: {t.latitude}, {t.longitude}
-                    </p>
-                    <p className="text-xs text-amber-400 mt-0.5">
-                      Submitted by{' '}
-                      {t.contributor_name ||
-                        (t.contributor_username ? `@${t.contributor_username}` : 'Admin / Core')}
-                    </p>
+                    {t.sanskrit_name && (
+                      <span className="text-xs text-amber-400">({t.sanskrit_name})</span>
+                    )}
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      disabled={busyId === t.id}
-                      onClick={() => handleAction(t.id, 'approved')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
-                    >
-                      <CheckCircle2 className="w-4 h-4" /> Approve & Publish
-                    </button>
-                    <button
-                      disabled={busyId === t.id}
-                      onClick={() => handleAction(t.id, 'rejected')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold"
-                    >
-                      <XCircle className="w-4 h-4" /> Reject
-                    </button>
-                  </div>
+                  <p className="text-xs text-slate-400">
+                    {t.city}, {t.state} • Deity: {t.deity}
+                  </p>
+                  <p className="text-xs text-amber-400">
+                    Submitted by{' '}
+                    {t.contributor_name ||
+                      (t.contributor_username ? `@${t.contributor_username}` : 'Contributor')}
+                  </p>
                 </div>
 
-                {t.image_url && (
-                  <div className="h-40 w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
-                    <img
-                      src={t.image_url}
-                      alt={t.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
-
-                <p className="text-xs text-slate-300 leading-relaxed">{t.itihasa_summary}</p>
-                <p className="text-xs text-slate-400">
-                  <strong>Address:</strong> {t.address}{' '}
-                  {t.official_website && (
-                    <>
-                      •{' '}
-                      <a
-                        href={t.official_website}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-amber-300 underline"
-                      >
-                        Official Website
-                      </a>
-                    </>
-                  )}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setInspectingTemple(t)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-semibold transition"
+                  >
+                    <Eye className="w-4 h-4" /> Inspect Full Details
+                  </button>
+                  <button
+                    disabled={busyId === t.id}
+                    onClick={() => handleAction(t.id, 'approved')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" /> Approve
+                  </button>
+                  <button
+                    disabled={busyId === t.id}
+                    onClick={() => handleAction(t.id, 'rejected')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold disabled:opacity-50"
+                  >
+                    <XCircle className="w-4 h-4" /> Reject
+                  </button>
+                </div>
               </div>
             ))}
           </div>
