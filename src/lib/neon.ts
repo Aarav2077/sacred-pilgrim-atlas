@@ -8,6 +8,7 @@ export const isNeonConfigured = Boolean(dataApiUrl && authUrl);
 export const neon = createClient({
   auth: {
     url: authUrl || 'https://placeholder.neonauth.aws.neon.tech/neondb/auth',
+    allowAnonymous: true,
   },
   dataApi: {
     url: dataApiUrl || 'https://placeholder.apirest.aws.neon.tech/neondb/rest/v1',
