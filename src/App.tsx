@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   LogIn,
   LogOut,
-  Compass,
   UserCircle,
 } from 'lucide-react';
 
@@ -187,16 +186,18 @@ export function App() {
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col">
       <header className="z-20 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
-            <Compass className="w-5 h-5" />
-          </div>
+        <div className="flex items-center gap-3">
+          <img
+            src="/logo.png"
+            alt="Sacred Pilgrim Atlas of India logo"
+            className="w-10 h-10 rounded-xl object-cover border border-amber-400/50 bg-slate-900 shrink-0 shadow-md"
+          />
           <div>
-            <h1 className="font-bold text-base sm:text-lg text-amber-100 leading-tight">
+            <h1 className="text-base sm:text-lg font-bold tracking-tight text-amber-200 leading-tight">
               Sacred Pilgrim Atlas of India
             </h1>
-            <p className="text-[11px] text-slate-400">
-              Char Dham • Jyotirlingas • Shakti Peethas • Itihāsa & Yatra Guide
+            <p className="text-[11px] text-slate-400 leading-tight mt-0.5">
+              Made by <span className="text-amber-300/90 font-medium">Aarav Shrivastava</span> • &copy; 2026
             </p>
           </div>
         </div>
